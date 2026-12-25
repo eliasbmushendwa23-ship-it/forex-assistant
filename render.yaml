@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: eurusd-setup-assistant
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
