@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EURUSD Setup Assistant — Glassmorphic Rule & Risk Engine</title>
+  <style>
+    :root {
+      --bg-base: #07090f;
+      --bg-grad-1: rgba(56, 189, 248, 0.14);
+      --bg-grad-2: rgba(139, 92, 246, 0.14);
+      --bg-grad-3: rgba(16, 185, 129, 0.10);
+      --glass-bg: rgba(17, 24, 39, 0.58);
+      --glass-bg-elevated: rgba(24, 33, 52, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-border-bright: rgba(255, 255, 255, 0.22);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --valid: #10b981;
+      --valid-bg: rgba(16, 185, 129, 0.15);
+      --valid-border: rgba(16, 185, 129, 0.45);
+      --invalid: #f43f5e;
+      --invalid-bg: rgba(244, 63, 94, 0.15);
+      --invalid-border: rgba(244, 63, 94, 0.45);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 15%, var(--bg-grad-1), transparent 38%),
+        radial-gradient(circle at 88% 20%, var(--bg-grad-2), transparent 40%),
+        radial-gradient(circle at 50% 90%, var(--bg-grad-3), transparent 45%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .app-shell { max-width: 1320px; margin: 0 auto; }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      margin-bottom: 20px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(139, 92, 246, 0.25));
+      border: 1px solid var(--glass-border-bright);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.95rem;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(10, 14, 24, 0.65);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover { color: var(--text-primary); }
+    .nav-btn.active {
+      background: var(--glass-bg-elevated);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .clock-pill {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .test-bar {
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .test-bar span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-right: 6px;
+    }
+
+    .preset-btn {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .preset-btn:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); }
+    .preset-btn.pass-preset { border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .preset-btn.fail-preset { border-color: rgba(244, 63, 94, 0.3); color: #fda4af; }
+
+    .checker-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .checker-grid { grid-template-columns: 1fr; }
+    }
+
+    .card { padding: 22px; margin-bottom: 20px; }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 10px;
+    }
+
+    .card-title small { font-weight: 500; color: var(--text-muted); font-size: 0.78rem; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.76rem; font-weight: 600; color: var(--text-secondary); }
+
+    .field input, .field select, .field textarea {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field textarea { font-family: var(--font-sans); resize: vertical; min-height: 60px; }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.28));
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 20px rgba(56, 189, 248, 0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 26px rgba(56, 189, 248, 0.35);
+      border-color: var(--accent);
+    }
+
+    .btn-secondary {
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border-bright);
+      background: rgba(30, 41, 59, 0.65);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    .verdict-banner {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      text-align: center;
+      margin-bottom: 18px;
+      border: 1px solid var(--glass-border);
+      background: rgba(15, 23, 42, 0.6);
+      transition: all 0.25s ease;
+    }
+
+    .verdict-banner.valid {
+      background: var(--valid-bg);
+      border-color: var(--valid-border);
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.2);
+    }
+
+    .verdict-banner.invalid {
+      background: var(--invalid-bg);
+      border-color: var(--invalid-border);
+      box-shadow: 0 0 30px rgba(244, 63, 94, 0.2);
+    }
+
+    .verdict-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-secondary);
+    }
+
+    .verdict-status {
+      font-family: var(--font-mono);
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+
+    .verdict-banner.valid .verdict-status { color: var(--valid); }
+    .verdict-banner.invalid .verdict-status { color: var(--invalid); }
+    .verdict-sub { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .metric-box {
+      background: rgba(10, 14, 24, 0.65);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .metric-box span { display: block; font-size: 0.72rem; color: var(--text-muted); }
+    .metric-box strong { font-family: var(--font-mono); font-size: 0.98rem; color: var(--text-primary); }
+
+    .rule-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .rule-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(10, 14, 24, 0.55);
+      border: 1px solid var(--glass-border);
+      font-size: 0.82rem;
+    }
+
+    .rule-info strong { display: block; color: var(--text-primary); font-size: 0.83rem; }
+    .rule-info span { color: var(--text-secondary); font-size: 0.77rem; }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .badge.pass { background: var(--valid-bg); color: var(--valid); border: 1px solid var(--valid-border); }
+    .badge.fail { background: var(--invalid-bg); color: var(--invalid); border: 1px solid var(--invalid-border); }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--glass-border); }
+    th { color: var(--text-secondary); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { font-family: var(--font-mono); font-size: 0.8rem; }
+    td.notes-col { font-family: var(--font-sans); max-width: 220px; }
+
+    .scope-note {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--glass-border);
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="glass topbar">
+    <div class="brand">
+      <div class="brand-badge">EU</div>
+      <div>
+        <h1>EURUSD Setup Assistant</h1>
+        <p>Deterministic Rule Checker, Lot Calculator &amp; Trade Journal (Stage 1)</p>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-btn active" data-tab="checker">Setup Checker</button>
+      <button class="nav-btn" data-tab="journal">Trade Journal</button>
+      <button class="nav-btn" data-tab="settings">Rule Settings</button>
+    </div>
+
+    <div class="clock-pill" id="liveClock">UTC --:-- | EAT --:--</div>
+  </header>
+
+  <section id="view-checker" class="view active">
+     <div class="glass test-bar" style="justify-content: space-between;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+        <span>CSV Auto-Detect (4H &amp; 15M):</span>
+        <label class="preset-btn" style="cursor:pointer;">
+          Load 4H CSV <input type="file" accept=".csv,.txt" style="display:none;" onchange="handleCsvUpload('4H', this)" />
+        </label>
+        <label class="preset-btn" style="cursor:pointer;">
+          Load 15M CSV <input type="file" accept=".csv,.txt" style="display:none;" onchange="handleCsvUpload('15M', this)" />
+        </label>
+        <button class="preset-btn pass-preset" onclick="runSampleCsvDemo()">Demo CSV Auto-Fill</button>
+      </div>
+      <small id="csvStatus" style="color:var(--text-secondary); font-family:var(--font-mono); font-size:0.75rem;">No CSV loaded</small>
+    </div>
+   <div class="glass test-bar">
+      <span>Brief Test Presets:</span>
+      <button class="preset-btn pass-preset" onclick="loadPreset('validBuy')">Worked Example (VALID)</button>
+      <button class="preset-btn fail-preset" onclick="loadPreset('thirdTrade')">3rd Trade of Day</button>
+      <button class="preset-btn fail-preset" onclick="loadPreset('twoLosses')">2 Losses Today</button>
+      <button class="preset-btn fail-preset" onclick="loadPreset('news20')">News in 20m</button>
+      <button class="preset-btn fail-preset" onclick="loadPreset('candleOpen')">Candle Still Open</button>
+      <button class="preset-btn fail-preset" onclick="loadPreset('targetBlocked')">Target Blocked</button>
+      <button class="preset-btn fail-preset" onclick="loadPreset('missingPrices')">Missing Prices</button>
+    </div>
+
+    <div class="checker-grid">
+      <div>
+        <div class="glass card">
+          <div class="card-title">
+            <span>1. Account, Daily Limits &amp; Timing</span>
+            <small>All times evaluated in UTC</small>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Direction</label>
+              <select id="direction">
+                <option value="BUY">BUY (Long)</option>
+                <option value="SELL">SELL (Short)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Account Balance ($)</label>
+              <input type="number" id="balance" step="0.01" value="5000" />
+            </div>
+            <div class="field">
+              <label>Trades Taken Today</label>
+              <input type="number" id="tradesToday" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label>Losses Today</label>
+              <input type="number" id="lossesToday" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label>Data / Signal Time (UTC HH:MM)</label>
+              <input type="time" id="signalTimeUtc" value="10:30" />
+            </div>
+            <div class="field">
+              <label>Mins to/from High-Impact News</label>
+              <input type="number" id="newsMins" placeholder="Blank if none" value="90" />
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="dataFresh" checked />
+            Data is current and confirmed (unchecked = old/unclear data)
+          </label>
+        </div>
+
+        <div class="glass card">
+          <div class="card-title">
+            <span>2. 4H Bias &amp; Support/Resistance Zone</span>
+            <small>Closed 4H candles only</small>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>4H Swing Structure</label>
+              <select id="biasStructure">
+                <option value="RISING">Last 2 Swing Highs &amp; Lows Rising</option>
+                <option value="FALLING">Last 2 Swing Highs &amp; Lows Falling</option>
+                <option value="MIXED">Mixed / Range (No Clear Bias)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Swing Points in Zone (Min 2)</label>
+              <input type="number" id="zoneTouches" min="0" value="2" />
+            </div>
+            <div class="field">
+              <label>Swing Spread in Zone (Pips)</label>
+              <input type="number" id="zoneSpreadPips" step="0.1" value="6.0" />
+            </div>
+            <div class="field">
+              <label>Max Move Away After Touch (Pips)</label>
+              <input type="number" id="zoneMoveAwayPips" step="0.1" value="38.0" />
+            </div>
+            <div class="field">
+              <label>Zone Low Price</label>
+              <input type="number" id="zoneLow" step="0.00001" value="1.08000" />
+            </div>
+            <div class="field">
+              <label>Zone High Price</label>
+              <input type="number" id="zoneHigh" step="0.00001" value="1.08100" />
+            </div>
+          </div>
+        </div>
+
+        <div class="glass card">
+          <div class="card-title">
+            <span>3. 15M Entry Candle &amp; Trade Levels</span>
+            <small>EURUSD 5-decimal prices</small>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>15M Candle Open</label>
+              <input type="number" id="cOpen" step="0.00001" value="1.08090" />
+            </div>
+            <div class="field">
+              <label>15M Candle High</label>
+              <input type="number" id="cHigh" step="0.00001" value="1.08145" />
+            </div>
+            <div class="field">
+              <label>15M Candle Low</label>
+              <input type="number" id="cLow" step="0.00001" value="1.08020" />
+            </div>
+            <div class="field">
+              <label>15M Candle Close (Entry)</label>
+              <input type="number" id="cClose" step="0.00001" value="1.08130" />
+            </div>
+            <div class="field">
+              <label>Prev 15M Candle Body (Optional)</label>
+              <select id="prevBodyDir">
+                <option value="FALLING">Falling Body (Bearish)</option>
+                <option value="RISING">Rising Body (Bullish)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Prev 15M Body Size (Pips)</label>
+              <input type="number" id="prevBodyPips" step="0.1" value="3.5" />
+            </div>
+            <div class="field">
+              <label>Planned Stop Loss</label>
+              <input type="number" id="stopLoss" step="0.00001" value="1.07960" />
+            </div>
+            <div class="field">
+              <label>Planned Take Profit (Target)</label>
+              <input type="number" id="takeProfit" step="0.00001" value="1.08470" />
+            </div>
+            <div class="field">
+              <label>Next Opposite Zone Price</label>
+              <input type="number" id="oppZonePrice" step="0.00001" value="1.08600" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="candleClosed" checked />
+            15M signal candle has fully CLOSED
+          </label>
+
+          <div style="margin-top: 18px;">
+            <button class="btn-primary" onclick="evaluateSetup()">Evaluate Setup Rules &amp; Position Size</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="glass card">
+          <div class="card-title">
+            <span>Validation Verdict</span>
+            <small id="evalTimestamp">Not run yet</small>
+          </div>
+
+          <div id="verdictBanner" class="verdict-banner">
+            <div class="verdict-label">Decision Engine Output</div>
+            <div id="verdictText" class="verdict-status">READY</div>
+            <div id="verdictReason" class="verdict-sub">Enter setup details or pick a test preset above.</div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <span>Entry / Stop / Target</span>
+              <strong id="outLevels">—</strong>
+            </div>
+            <div class="metric-box">
+              <span>Calculated Lot Size</span>
+              <strong id="outLots">—</strong>
+            </div>
+            <div class="metric-box">
+              <span>Stop Distance / R:R</span>
+              <strong id="outRR">—</strong>
+            </div>
+            <div class="metric-box">
+              <span>Dollar Risk (Limit)</span>
+              <strong id="outRisk">—</strong>
+            </div>
+          </div>
+
+          <div class="rule-list" id="ruleResults"></div>
+          <div style="margin-top: 16px; padding: 14px; border-radius: var(--radius-sm); background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);">
+            <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 6px;">
+              AI Setup Explanation (Read-Only Summary)
+            </div>
+            <div id="aiExplanationBox" style="font-size: 0.81rem; color: var(--text-primary); white-space: pre-line; line-height: 1.55;">
+              Run an evaluation to see the plain-English breakdown.
+            </div>
+          </div>
+
+          <div style="margin-top: 18px; border-top: 1px solid var(--glass-border); padding-top: 14px;">
+            <div class="form-grid" style="margin-bottom: 10px;">
+              <div class="field">
+                <label>Journal Result</label>
+                <select id="journalResult">
+                  <option value="PENDING">Planned / Demo Open</option>
+                  <option value="WIN">Win (+2R+)</option>
+                  <option value="LOSS">Loss (-1R)</option>
+                  <option value="SKIPPED">Skipped</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Notes</label>
+                <input type="text" id="journalNotes" placeholder="Session context, emotions, chart note..." />
+              </div>
+            </div>
+            <button class="btn-secondary" style="width: 100%;" onclick="logToJournal()">Save Setup to Journal</button>
+          </div>
+        </div>
+
+        <div class="scope-note">
+          Decision support &amp; journaling tool only. Never places, modifies, or closes orders, and never predicts prices or guarantees profit.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-journal" class="view">
+    <div class="glass card">
+      <div class="card-title">
+        <span>Performance &amp; Discipline Review</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-secondary" onclick="exportJournalCsv()">Export CSV</button>
+          <button class="btn-secondary" onclick="clearJournal()" style="color:#fda4af;">Clear All</button>
+        </div>
+      </div>
+      <div class="stats-row" id="journalStats"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date (UTC)</th><th>Dir</th><th>Zone</th><th>Entry</th><th>Stop</th><th>Target</th><th>Lots</th><th>Verdict</th><th>Result</th><th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="journalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-settings" class="view">
+    <div class="glass card">
+      <div class="card-title">
+        <span>Editable Strategy &amp; Broker Settings</span>
+        <button class="btn-secondary" onclick="resetSettings()">Restore Brief Defaults</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Risk Per Trade (%)</label><input type="number" id="setRiskPct" step="0.05" /></div>
+        <div class="field"><label>Pip Value per 1.00 Lot ($)</label><input type="number" id="setPipValue" step="0.01" /></div>
+        <div class="field"><label>Minimum Broker Lot</label><input type="number" id="setMinLot" step="0.01" /></div>
+        <div class="field"><label>Broker Lot Step</label><input type="number" id="setLotStep" step="0.01" /></div>
+        <div class="field"><label>Zone Max Touch Spread (Pips)</label><input type="number" id="setZoneSpread" step="0.5" /></div>
+        <div class="field"><label>Zone Min Move Away (Pips)</label><input type="number" id="setZoneMove" step="1" /></div>
+        <div class="field"><label>Stop Buffer Min (Pips)</label><input type="number" id="setStopMin" step="0.5" /></div>
+        <div class="field"><label>Stop Buffer Max (Pips)</label><input type="number" id="setStopMax" step="0.5" /></div>
+        <div class="field"><label>Min Reward-to-Risk (R)</label><input type="number" id="setMinRR" step="0.1" /></div>
+        <div class="field"><label>Session Start (UTC HH:MM)</label><input type="time" id="setStartUtc" /></div>
+        <div class="field"><label>Session End (UTC HH:MM)</label><input type="time" id="setEndUtc" /></div>
+        <div class="field"><label>News Buffer (Minutes)</label><input type="number" id="setNewsBuffer" step="5" /></div>
+        <div class="field"><label>Max Trades Per Day</label><input type="number" id="setMaxTrades" step="1" /></div>
+        <div class="field"><label>Max Losses Per Day</label><input type="number" id="setMaxLosses" step="1" /></div>
+      </div>
+      <div style="margin-top: 18px;">
+        <button class="btn-primary" onclick="saveSettings()">Save Rule Settings</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="market_engine.js"></script>
+<script src="ai_explainer.js"></script>
+<script>
+
+ 
+ const DEFAULT_SETTINGS = {
+    riskPct: 0.5, pipValue: 10, minLot: 0.01, lotStep: 0.01,
+    zoneSpread: 10, zoneMove: 30, stopMin: 3, stopMax: 5,
+    minRR: 2.0, startUtc: "08:00", endUtc: "16:00",
+    newsBuffer: 30, maxTrades: 2, maxLosses: 2
+  };
+
+  let settings = JSON.parse(localStorage.getItem('fx_assistant_settings')) || { ...DEFAULT_SETTINGS };
+  let journal = JSON.parse(localStorage.getItem('fx_assistant_journal')) || [];
+  let lastEvaluation = null;
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'journal') renderJournal();
+    });
+  });
+
+  function updateClock() {
+    const now = new Date();
+    const utcStr = now.toISOString().substring(11, 16);
+    const eatDate = new Date(now.getTime() + 3 * 3600 * 1000);
+    const eatStr = eatDate.toISOString().substring(11, 16);
+    document.getElementById('liveClock').textContent = `UTC ${utcStr} | EAT ${eatStr}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function populateSettingsForm() {
+    document.getElementById('setRiskPct').value = settings.riskPct;
+    document.getElementById('setPipValue').value = settings.pipValue;
+    document.getElementById('setMinLot').value = settings.minLot;
+    document.getElementById('setLotStep').value = settings.lotStep;
+    document.getElementById('setZoneSpread').value = settings.zoneSpread;
+    document.getElementById('setZoneMove').value = settings.zoneMove;
+    document.getElementById('setStopMin').value = settings.stopMin;
+    document.getElementById('setStopMax').value = settings.stopMax;
+    document.getElementById('setMinRR').value = settings.minRR;
+    document.getElementById('setStartUtc').value = settings.startUtc;
+    document.getElementById('setEndUtc').value = settings.endUtc;
+    document.getElementById('setNewsBuffer').value = settings.newsBuffer;
+    document.getElementById('setMaxTrades').value = settings.maxTrades;
+    document.getElementById('setMaxLosses').value = settings.maxLosses;
+  }
+
+  function saveSettings() {
+    settings = {
+      riskPct: parseFloat(document.getElementById('setRiskPct').value),
+      pipValue: parseFloat(document.getElementById('setPipValue').value),
+      minLot: parseFloat(document.getElementById('setMinLot').value),
+      lotStep: parseFloat(document.getElementById('setLotStep').value),
+      zoneSpread: parseFloat(document.getElementById('setZoneSpread').value),
+      zoneMove: parseFloat(document.getElementById('setZoneMove').value),
+      stopMin: parseFloat(document.getElementById('setStopMin').value),
+      stopMax: parseFloat(document.getElementById('setStopMax').value),
+      minRR: parseFloat(document.getElementById('setMinRR').value),
+      startUtc: document.getElementById('setStartUtc').value,
+      endUtc: document.getElementById('setEndUtc').value,
+      newsBuffer: parseFloat(document.getElementById('setNewsBuffer').value),
+      maxTrades: parseInt(document.getElementById('setMaxTrades').value, 10),
+      maxLosses: parseInt(document.getElementById('setMaxLosses').value, 10)
+    };
+    localStorage.setItem('fx_assistant_settings', JSON.stringify(settings));
+    evaluateSetup();
+    alert('Settings saved.');
+  }
+
+  function resetSettings() {
+    settings = { ...DEFAULT_SETTINGS };
+    localStorage.setItem('fx_assistant_settings', JSON.stringify(settings));
+    populateSettingsForm();
+    evaluateSetup();
+  }
+
+  function toPips(priceDiff) { return Math.round(priceDiff * 10000 * 10) / 10; }
+
+  function timeToMinutes(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return null;
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function evaluateSetup() {
+    const dir = document.getElementById('direction').value;
+    const balance = parseFloat(document.getElementById('balance').value);
+    const tradesToday = parseInt(document.getElementById('tradesToday').value, 10);
+    const lossesToday = parseInt(document.getElementById('lossesToday').value, 10);
+    const signalTimeUtc = document.getElementById('signalTimeUtc').value;
+    const newsMinsRaw = document.getElementById('newsMins').value;
+    const dataFresh = document.getElementById('dataFresh').checked;
+
+    const biasStructure = document.getElementById('biasStructure').value;
+    const zoneTouches = parseInt(document.getElementById('zoneTouches').value, 10);
+    const zoneSpreadPips = parseFloat(document.getElementById('zoneSpreadPips').value);
+    const zoneMoveAwayPips = parseFloat(document.getElementById('zoneMoveAwayPips').value);
+    const zoneLow = parseFloat(document.getElementById('zoneLow').value);
+    const zoneHigh = parseFloat(document.getElementById('zoneHigh').value);
+
+    const cOpen = parseFloat(document.getElementById('cOpen').value);
+    const cHigh = parseFloat(document.getElementById('cHigh').value);
+    const cLow = parseFloat(document.getElementById('cLow').value);
+    const cClose = parseFloat(document.getElementById('cClose').value);
+    const prevBodyDir = document.getElementById('prevBodyDir').value;
+    const prevBodyPips = parseFloat(document.getElementById('prevBodyPips').value) || 0;
+    const stopLoss = parseFloat(document.getElementById('stopLoss').value);
+    const takeProfit = parseFloat(document.getElementById('takeProfit').value);
+    const oppZonePrice = parseFloat(document.getElementById('oppZonePrice').value);
+    const candleClosed = document.getElementById('candleClosed').checked;
+
+    const rules = [];
+    const numericInputs = [balance, tradesToday, lossesToday, zoneTouches, zoneSpreadPips, zoneMoveAwayPips, zoneLow, zoneHigh, cOpen, cHigh, cLow, cClose, stopLoss, takeProfit];
+    const hasMissing = numericInputs.some(v => Number.isNaN(v)) || !signalTimeUtc;
+    const candleValidGeometry = !hasMissing && cHigh >= Math.max(cOpen, cClose) && cLow <= Math.min(cOpen, cClose) && zoneHigh >= zoneLow;
+
+    rules.push({
+      name: '1. Data Integrity & Closed Candle',
+      pass: !hasMissing && dataFresh && candleClosed && candleValidGeometry,
+      detail: hasMissing ? 'Missing required price or time fields.' :
+              !dataFresh ? 'Data marked old or unclear.' :
+              !candleClosed ? '15M signal candle is still open.' :
+              !candleValidGeometry ? 'Invalid candle/zone price geometry.' :
+              'All prices present, fresh, and 15M candle closed.'
+    });
+
+    const biasPass = (dir === 'BUY' && biasStructure === 'RISING') || (dir === 'SELL' && biasStructure === 'FALLING');
+    rules.push({
+      name: '2. 4H Trend Bias',
+      pass: biasPass,
+      detail: biasPass ? `${dir} aligns with ${biasStructure} 4H swings.` : `${dir} conflicts with ${biasStructure} 4H swings.`
+    });
+
+    const zonePass = !hasMissing && zoneTouches >= 2 && zoneSpreadPips <= settings.zoneSpread && zoneMoveAwayPips >= settings.zoneMove;
+    rules.push({
+      name: '3. 4H Zone Quality',
+      pass: zonePass,
+      detail: `Touches: ${zoneTouches || 0} (>=2), Spread: ${zoneSpreadPips || 0}p (<=${settings.zoneSpread}p), Move: ${zoneMoveAwayPips || 0}p (>=${settings.zoneMove}p)`
+    });
+
+    let entryPass = false;
+    let entryDetail = 'Invalid candle geometry';
+    if (candleValidGeometry) {
+      const range = cHigh - cLow;
+      const body = Math.abs(cClose - cOpen);
+      const lowerWick = Math.min(cOpen, cClose) - cLow;
+      const upperWick = cHigh - Math.max(cOpen, cClose);
+
+      if (dir === 'BUY') {
+        const enteredAndClosedAbove = cLow <= zoneHigh && cClose > zoneHigh;
+        const wickPattern = range > 0 && lowerWick >= 2 * body && (cClose - cLow) >= (2 / 3) * range;
+        const engulfPattern = cClose > cOpen && prevBodyDir === 'FALLING' && toPips(body) >= prevBodyPips;
+        entryPass = enteredAndClosedAbove && (wickPattern || engulfPattern);
+        entryDetail = !enteredAndClosedAbove
+          ? `Low (${cLow.toFixed(5)}) must enter <= ${zoneHigh.toFixed(5)} & close > zone.`
+          : entryPass ? `Confirmed (${wickPattern ? 'Wick rejection' : 'Bullish engulfing'}).` : 'Closed above zone, but neither wick nor engulfing rule met.';
+      } else {
+        const enteredAndClosedBelow = cHigh >= zoneLow && cClose < zoneLow;
+        const wickPattern = range > 0 && upperWick >= 2 * body && (cHigh - cClose) >= (2 / 3) * range;
+        const engulfPattern = cClose < cOpen && prevBodyDir === 'RISING' && toPips(body) >= prevBodyPips;
+        entryPass = enteredAndClosedBelow && (wickPattern || engulfPattern);
+        entryDetail = !enteredAndClosedBelow
+          ? `High (${cHigh.toFixed(5)}) must enter >= ${zoneLow.toFixed(5)} & close < zone.`
+          : entryPass ? `Confirmed (${wickPattern ? 'Upper wick rejection' : 'Bearish engulfing'}).` : 'Closed below zone, but neither wick nor engulfing rule met.';
+      }
+    }
+    rules.push({ name: '4. 15M Entry Signal', pass: entryPass, detail: entryDetail });
+
+    let stopBufferPips = NaN, stopDistancePips = NaN, stopPass = false;
+    if (!hasMissing) {
+      if (dir === 'BUY') {
+        stopBufferPips = toPips(zoneLow - stopLoss);
+        stopDistancePips = toPips(cClose - stopLoss);
+      } else {
+        stopBufferPips = toPips(stopLoss - zoneHigh);
+        stopDistancePips = toPips(stopLoss - cClose);
+      }
+      stopPass = stopDistancePips > 0 && stopBufferPips >= settings.stopMin && stopBufferPips <= settings.stopMax;
+    }
+    rules.push({
+      name: '5. Stop Loss Placement',
+      pass: stopPass,
+      detail: Number.isNaN(stopBufferPips) ? 'Missing stop or zone prices.' : `Buffer beyond zone: ${stopBufferPips.toFixed(1)} pips (allowed ${settings.stopMin}–${settings.stopMax}p). Stop distance: ${stopDistancePips.toFixed(1)}p.`
+    });
+
+    let targetDistancePips = NaN, rr = NaN, targetPass = false, targetDetail = 'Missing target prices.';
+    if (!hasMissing && stopDistancePips > 0) {
+      targetDistancePips = dir === 'BUY' ? toPips(takeProfit - cClose) : toPips(cClose - takeProfit);
+      rr = targetDistancePips / stopDistancePips;
+      const rrOk = rr >= settings.minRR - 0.001;
+      const blockedByOpp = !Number.isNaN(oppZonePrice) && ((dir === 'BUY' && oppZonePrice < takeProfit) || (dir === 'SELL' && oppZonePrice > takeProfit));
+      targetPass = rrOk && !blockedByOpp;
+      targetDetail = blockedByOpp ? `Target (${takeProfit.toFixed(5)}) is blocked by opposite zone (${oppZonePrice.toFixed(5)}).` : `Target: ${targetDistancePips.toFixed(1)}p (${rr.toFixed(2)}R vs ${settings.minRR}R min).`;
+    }
+    rules.push({ name: '6. Target & Zone Clearance', pass: targetPass, detail: targetDetail });
+
+    const sigMin = timeToMinutes(signalTimeUtc);
+    const startMin = timeToMinutes(settings.startUtc);
+    const endMin = timeToMinutes(settings.endUtc);
+    const timePass = sigMin !== null && sigMin >= startMin && sigMin <= endMin;
+    rules.push({ name: '7. Trading Session Window', pass: timePass, detail: `Signal ${signalTimeUtc || '--:--'} UTC (Allowed ${settings.startUtc}–${settings.endUtc} UTC / 11:00–19:00 EAT).` });
+
+    const newsMins = newsMinsRaw === '' ? Infinity : Math.abs(parseFloat(newsMinsRaw));
+    const newsPass = !Number.isNaN(newsMins) && newsMins >= settings.newsBuffer;
+    rules.push({ name: '8. High-Impact News Buffer', pass: newsPass, detail: newsMins === Infinity ? 'No high-impact US/Eurozone news entered.' : `${newsMins} mins from news (requires >= ${settings.newsBuffer} mins).` });
+
+    const dailyPass = !Number.isNaN(tradesToday) && !Number.isNaN(lossesToday) && tradesToday < settings.maxTrades && lossesToday < settings.maxLosses;
+    rules.push({ name: '9. Daily Trade & Loss Limits', pass: dailyPass, detail: `Trades today: ${tradesToday}/${settings.maxTrades}, Losses today: ${lossesToday}/${settings.maxLosses}.` });
+
+    let lots = 0, maxRiskDollars = 0, actualRiskDollars = 0, sizePass = false, sizeDetail = 'Cannot compute lot size.';
+    if (!hasMissing && balance > 0 && stopDistancePips > 0) {
+      maxRiskDollars = balance * (settings.riskPct / 100);
+      const rawLots = maxRiskDollars / (stopDistancePips * settings.pipValue);
+      lots = Math.floor(rawLots / settings.lotStep) * settings.lotStep;
+      lots = Math.round(lots * 100) / 100;
+      const minLotRisk = settings.minLot * stopDistancePips * settings.pipValue;
+      if (lots < settings.minLot || minLotRisk > maxRiskDollars) {
+        sizePass = false;
+        sizeDetail = `Min lot (${settings.minLot}) risks $${minLotRisk.toFixed(2)}, exceeding $${maxRiskDollars.toFixed(2)} limit.`;
+      } else {
+        sizePass = true;
+        actualRiskDollars = lots * stopDistancePips * settings.pipValue;
+        sizeDetail = `${lots.toFixed(2)} lots = $${actualRiskDollars.toFixed(2)} risk (limit $${maxRiskDollars.toFixed(2)}).`;
+      }
+    }
+    rules.push({ name: '10. Position Size & 0.5% Risk Cap', pass: sizePass, detail: sizeDetail });
+
+    const allPass = rules.every(r => r.pass);
+    const failedNames = rules.filter(r => !r.pass).map(r => r.name.replace(/^\d+\.\s*/, ''));
+
+    const banner = document.getElementById('verdictBanner');
+    banner.className = 'verdict-banner ' + (allPass ? 'valid' : 'invalid');
+    document.getElementById('verdictText').textContent = allPass ? 'VALID' : 'NOT VALID';
+    document.getElementById('verdictReason').textContent = allPass ? 'All deterministic rules and risk checks passed.' : 'Failed: ' + failedNames.join(' • ');
+
+    document.getElementById('evalTimestamp').textContent = `${signalTimeUtc || '--:--'} UTC`;
+    document.getElementById('outLevels').textContent = hasMissing ? 'Incomplete' : `${cClose.toFixed(5)} / ${stopLoss.toFixed(5)} / ${takeProfit.toFixed(5)}`;
+    document.getElementById('outLots').textContent = sizePass ? `${lots.toFixed(2)} lots` : '0.00 (Invalid)';
+    document.getElementById('outRR').textContent = !Number.isNaN(rr) ? `${stopDistancePips.toFixed(1)}p | 1:${rr.toFixed(2)}` : '—';
+    document.getElementById('outRisk').textContent = maxRiskDollars > 0 ? `$${actualRiskDollars.toFixed(2)} / $${maxRiskDollars.toFixed(2)}` : '—';
+
+    document.getElementById('ruleResults').innerHTML = rules.map(r => `
+      <div class="rule-item">
+        <div class="rule-info"><strong>${r.name}</strong><span>${r.detail}</span></div>
+        <span class="badge ${r.pass ? 'pass' : 'fail'}">${r.pass ? 'PASS' : 'FAIL'}</span>
+      </div>`).join('');
+
+    lastEvaluation = {
+      date: new Date().toISOString().split('T')[0] + ' ' + (signalTimeUtc || ''),
+      direction: dir,
+      zone: (!Number.isNaN(zoneLow) && !Number.isNaN(zoneHigh)) ? `${zoneLow.toFixed(5)}-${zoneHigh.toFixed(5)}` : 'N/A',
+      entry: !Number.isNaN(cClose) ? cClose.toFixed(5) : 'N/A',
+      stop: !Number.isNaN(stopLoss) ? stopLoss.toFixed(5) : 'N/A',
+      target: !Number.isNaN(takeProfit) ? takeProfit.toFixed(5) : 'N/A',
+      lots: sizePass ? lots.toFixed(2) : '0.00',
+      verdict: allPass ? 'VALID' : 'NOT VALID'
+    };
+  }
+
+  function loadPreset(type) {
+    document.getElementById('direction').value = 'BUY';
+    document.getElementById('balance').value = '5000';
+    document.getElementById('tradesToday').value = '0';
+    document.getElementById('lossesToday').value = '0';
+    document.getElementById('signalTimeUtc').value = '10:30';
+    document.getElementById('newsMins').value = '90';
+    document.getElementById('dataFresh').checked = true;
+    document.getElementById('biasStructure').value = 'RISING';
+    document.getElementById('zoneTouches').value = '2';
+    document.getElementById('zoneSpreadPips').value = '6.0';
+    document.getElementById('zoneMoveAwayPips').value = '38.0';
+    document.getElementById('zoneLow').value = '1.08000';
+    document.getElementById('zoneHigh').value = '1.08100';
+    document.getElementById('cOpen').value = '1.08090';
+    document.getElementById('cHigh').value = '1.08145';
+    document.getElementById('cLow').value = '1.08020';
+    document.getElementById('cClose').value = '1.08130';
+    document.getElementById('prevBodyDir').value = 'FALLING';
+    document.getElementById('prevBodyPips').value = '3.5';
+    document.getElementById('stopLoss').value = '1.07960';
+    document.getElementById('takeProfit').value = '1.08470';
+    document.getElementById('oppZonePrice').value = '1.08600';
+    document.getElementById('candleClosed').checked = true;
+
+    if (type === 'thirdTrade') document.getElementById('tradesToday').value = '2';
+    if (type === 'twoLosses') document.getElementById('lossesToday').value = '2';
+    if (type === 'news20') document.getElementById('newsMins').value = '20';
+    if (type === 'candleOpen') document.getElementById('candleClosed').checked = false;
+    if (type === 'targetBlocked') document.getElementById('oppZonePrice').value = '1.08350';
+    if (type === 'missingPrices') {
+      document.getElementById('stopLoss').value = '';
+      document.getElementById('takeProfit').value = '';
+    }
+    evaluateSetup();
+  }
+
+  function logToJournal() {
+    if (!lastEvaluation) evaluateSetup();
+    journal.unshift({
+      ...lastEvaluation,
+      result: document.getElementById('journalResult').value,
+      notes: document.getElementById('journalNotes').value.trim() || '—'
+    });
+    localStorage.setItem('fx_assistant_journal', JSON.stringify(journal));
+    document.getElementById('journalNotes').value = '';
+    alert('Setup logged to Trade Journal.');
+  }
+
+  function renderJournal() {
+    const wins = journal.filter(j => j.result === 'WIN').length;
+    const losses = journal.filter(j => j.result === 'LOSS').length;
+    const closed = wins + losses;
+    const winRate = closed > 0 ? ((wins / closed) * 100).toFixed(1) + '%' : '0.0%';
+    const validCount = journal.filter(j => j.verdict === 'VALID').length;
+
+    let maxLossStreak = 0, curStreak = 0;
+    [...journal].reverse().forEach(j => {
+      if (j.result === 'LOSS') { curStreak++; maxLossStreak = Math.max(maxLossStreak, curStreak); }
+      else if (j.result === 'WIN') { curStreak = 0; }
+    });
+
+    const statsEl = document.getElementById('journalStats');
+    statsEl.innerHTML = '';
+    [
+      ['Total Logged Setups', journal.length],
+      ['Rule-Valid Setups', `${validCount} / ${journal.length}`],
+      ['Closed Win Rate', `${winRate} (${wins}W / ${losses}L)`],
+      ['Max Losing Streak', maxLossStreak]
+    ].forEach(([label, val]) => {
+      const box = document.createElement('div');
+      box.className = 'metric-box';
+      box.innerHTML = `<span>${label}</span><strong>${val}</strong>`;
+      statsEl.appendChild(box);
+    });
+
+    const tbody = document.getElementById('journalBody');
+    tbody.innerHTML = '';
+    if (journal.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 10;
+      td.style.textAlign = 'center';
+      td.style.color = 'var(--text-muted)';
+      td.style.padding = '24px';
+      td.textContent = 'No setups logged yet.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    journal.forEach(row => {
+      const tr = document.createElement('tr');
+      const cols = [row.date, row.direction, row.zone, row.entry, row.stop, row.target, row.lots];
+      cols.forEach(val => {
+        const td = document.createElement('td');
+        td.textContent = val;
+        tr.appendChild(td);
+      });
+
+      const tdVerdict = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (row.verdict === 'VALID' ? 'pass' : 'fail');
+      badge.textContent = row.verdict;
+      tdVerdict.appendChild(badge);
+      tr.appendChild(tdVerdict);
+
+      const tdRes = document.createElement('td');
+      tdRes.textContent = row.result;
+      tr.appendChild(tdRes);
+
+      const tdNotes = document.createElement('td');
+      tdNotes.className = 'notes-col';
+      tdNotes.textContent = row.notes;
+      tr.appendChild(tdNotes);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function clearJournal() {
+    if (!confirm('Clear all trade journal entries?')) return;
+    journal = [];
+    localStorage.setItem('fx_assistant_journal', JSON.stringify(journal));
+    renderJournal();
+  }
+
+  function exportJournalCsv() {
+    if (journal.length === 0) return alert('Journal is empty.');
+    const headers = ['Date_UTC', 'Direction', 'Zone', 'Entry', 'Stop', 'Target', 'Lots', 'Verdict', 'Result', 'Notes'];
+    const rows = journal.map(r => [r.date, r.direction, r.zone, r.entry, r.stop, r.target, r.lots, r.verdict, r.result, `"${r.notes.replace(/"/g, '""')}"`].join(','));
+    const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'eurusd_setup_journal.csv';
+    a.click();
+  }
+  let loaded4hCandles = [];
+  let loaded15mCandles = [];
+
+  function handleCsvUpload(tf, inputEl) {
+    const file = inputEl.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const candles = MarketEngine.parseCsvCandles(e.target.result);
+      if (tf === '4H') loaded4hCandles = candles;
+      if (tf === '15M') loaded15mCandles = candles;
+      document.getElementById('csvStatus').textContent = `4H: ${loaded4hCandles.length} bars | 15M: ${loaded15mCandles.length} bars`;
+      applyParsedCandles();
+    };
+    reader.readAsText(file);
+  }
+
+  function applyParsedCandles() {
+    if (loaded4hCandles.length >= 5) {
+      const swings = MarketEngine.detectSwings(loaded4hCandles);
+      const bias = MarketEngine.detectBias(swings.swingHighs, swings.swingLows);
+      document.getElementById('biasStructure').value = bias;
+      if (bias === 'RISING') document.getElementById('direction').value = 'BUY';
+      if (bias === 'FALLING') document.getElementById('direction').value = 'SELL';
+
+      const dir = document.getElementById('direction').value;
+      const zone = MarketEngine.findBestZone(loaded4hCandles, swings, dir, settings);
+      if (zone) {
+        document.getElementById('zoneTouches').value = zone.touches;
+        document.getElementById('zoneSpreadPips').value = zone.spreadPips;
+        document.getElementById('zoneMoveAwayPips').value = zone.moveAwayPips;
+        document.getElementById('zoneLow').value = zone.zoneLow.toFixed(5);
+        document.getElementById('zoneHigh').value = zone.zoneHigh.toFixed(5);
+        if (zone.oppZonePrice) document.getElementById('oppZonePrice').value = zone.oppZonePrice.toFixed(5);
+      }
+    }
+
+    if (loaded15mCandles.length >= 2) {
+      const prev = loaded15mCandles[loaded15mCandles.length - 2];
+      const last = loaded15mCandles[loaded15mCandles.length - 1];
+      document.getElementById('cOpen').value = last.open.toFixed(5);
+      document.getElementById('cHigh').value = last.high.toFixed(5);
+      document.getElementById('cLow').value = last.low.toFixed(5);
+      document.getElementById('cClose').value = last.close.toFixed(5);
+      document.getElementById('prevBodyDir').value = prev.close >= prev.open ? 'RISING' : 'FALLING';
+      document.getElementById('prevBodyPips').value = toPips(Math.abs(prev.close - prev.open));
+      document.getElementById('candleClosed').checked = true;
+    }
+    evaluateSetup();
+  }
+
+  function runSampleCsvDemo() {
+    loaded4hCandles = [
+      { time: '2026-12-23 00:00', open: 1.0790, high: 1.0805, low: 1.0785, close: 1.0795 },
+      { time: '2026-12-23 04:00', open: 1.0795, high: 1.0798, low: 1.0775, close: 1.0780 },
+      { time: '2026-12-23 08:00', open: 1.0780, high: 1.0782, low: 1.0760, close: 1.0778 },
+      { time: '2026-12-23 12:00', open: 1.0778, high: 1.0795, low: 1.0770, close: 1.0792 },
+      { time: '2026-12-23 16:00', open: 1.0792, high: 1.0815, low: 1.0790, close: 1.0812 },
+      { time: '2026-12-23 20:00', open: 1.0812, high: 1.0830, low: 1.0810, close: 1.0825 },
+      { time: '2026-12-24 00:00', open: 1.0825, high: 1.0826, low: 1.0808, close: 1.0810 },
+      { time: '2026-12-24 04:00', open: 1.0810, high: 1.0812, low: 1.0802, close: 1.0804 },
+      { time: '2026-12-24 08:00', open: 1.0804, high: 1.0806, low: 1.0800, close: 1.0805 },
+      { time: '2026-12-24 12:00', open: 1.0805, high: 1.0828, low: 1.0804, close: 1.0825 },
+      { time: '2026-12-24 16:00', open: 1.0825, high: 1.0848, low: 1.0822, close: 1.0842 },
+      { time: '2026-12-24 20:00', open: 1.0842, high: 1.0843, low: 1.0820, close: 1.0822 },
+      { time: '2026-12-25 00:00', open: 1.0822, high: 1.0824, low: 1.0810, close: 1.0811 },
+      { time: '2026-12-25 04:00', open: 1.0811, high: 1.0813, low: 1.0806, close: 1.0809 },
+      { time: '2026-12-25 08:00', open: 1.0809, high: 1.0844, low: 1.0808, close: 1.0840 },
+      { time: '2026-12-25 12:00', open: 1.0840, high: 1.0842, low: 1.0812, close: 1.0815 }
+    ];
+    loaded15mCandles = [
+      { time: '2026-12-25 10:15', open: 1.08125, high: 1.08130, low: 1.08085, close: 1.08090 },
+      { time: '2026-12-25 10:30', open: 1.08090, high: 1.08145, low: 1.08020, close: 1.08130 }
+    ];
+    document.getElementById('csvStatus').textContent = 'Demo CSV loaded (16 4H bars, 2 15M bars)';
+    document.getElementById('stopLoss').value = '1.07960';
+    document.getElementById('takeProfit').value = '1.08470';
+    applyParsedCandles();
+  }
+
+  const _origEvaluate = evaluateSetup;
+  evaluateSetup = function () {
+    _origEvaluate();
+    const ruleNodes = Array.from(document.querySelectorAll('#ruleResults .rule-item')).map(el => ({
+      name: el.querySelector('strong').textContent,
+      detail: el.querySelector('span').textContent,
+      pass: el.querySelector('.badge').classList.contains('pass')
+    }));
+    const aiText = AiExplainer.explainEvaluation(lastEvaluation, ruleNodes, {
+      signalTimeUtc: document.getElementById('signalTimeUtc').value || '--:--',
+      balance: document.getElementById('balance').value || '0'
+    });
+    const aiBox = document.getElementById('aiExplanationBox');
+    if (aiBox) aiBox.textContent = aiText;
+  };
+
+  populateSettingsForm();
+  evaluateSetup();
+</script>
+</body>
+</html>
